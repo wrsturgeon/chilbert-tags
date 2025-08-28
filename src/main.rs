@@ -14,7 +14,12 @@ const N_PIXELS: usize = 1 << (LG_IMAGE_SIDE_LENGTH << 1);
 fn main() {
     // Iterate through tuples of indices sorted by their sum:
     // e.g. (0, 1), (1, 0), (0, 2), (1, 1), (2, 0), (0, 3), ...
-    for (tag_index, h_index) in chebyshev_indices().take(N_TAGS).enumerate() {
+    for (tag_index, (hue_range, (hue_start, h_index))) in chebyshev_indices()
+        .flat_map(|j| (0..3).map(move |i| (i, j)))
+        .flat_map(|j| (1..=3).map(move |i| (i, j)))
+        .take(N_TAGS)
+        .enumerate()
+    {
         // Hue is independent of saturation and value, but
         // saturation and value are tied s.t.
         // only one of them can be < 1 at any time:
@@ -79,7 +84,7 @@ fn main() {
                         last = y;
                     }
 
-                    h
+                    h * (hue_range as f32 / 3.) + (hue_start as f32 / 3.)
                 };
 
                 // Convert from HSV to RGB:
