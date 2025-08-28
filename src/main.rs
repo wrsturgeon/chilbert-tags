@@ -5,6 +5,7 @@ const LG_IMAGE_SIDE_LENGTH: u8 = 10;
 
 use {
     bracket_color::{hsv::HSV, rgb::RGB},
+    core::ops::RangeInclusive,
     image::{Rgb, RgbImage},
 };
 
@@ -14,14 +15,15 @@ const N_PIXELS: usize = 1 << (LG_IMAGE_SIDE_LENGTH << 1);
 fn main() {
     // Iterate through tuples of indices sorted by their sum:
     // e.g. (0, 1), (1, 0), (0, 2), (1, 1), (2, 0), (0, 3), ...
-    for (tag_index, chebyshev_polynomial_indices) in hsv_indices().take(N_TAGS).enumerate() {
+    for (tag_index, (color_range, hue_index, saturation_and_value_index)) in
+        color_range_and_hsv_indices().take(N_TAGS).enumerate()
+    {
         // Hue is independent of saturation and value, but
         // saturation and value are tied s.t.
         // only one of them can be < 1 at any time:
         // color can either be vibrant mixed with black,
         // vibrant mixed with white, or fully vibrant, but
         // never simply dimmed between black and white.
-        let (hue_index, saturation_and_value_index) = chebyshev_polynomial_indices;
 
         // Create a new image, then iterate over its pixels:
         let mut im = RgbImage::new(IMAGE_SIDE_LENGTH, IMAGE_SIDE_LENGTH);
@@ -78,10 +80,7 @@ fn main() {
                             break 'chebyshev;
                         }
 
-                        debug_assert!(
-                            i < 100,
-                            "Suspicious amount of looping on {chebyshev_polynomial_indices:#?}",
-                        );
+                        debug_assert!(i < 100, "Suspicious amount of looping!");
 
                         // Update for the next loop iteration:
                         second_to_last = last;
@@ -100,8 +99,11 @@ fn main() {
                 };
 
                 // Convert from HSV to RGB:
+                let lo = f32::from(*color_range.start()) / 3.;
+                let hi = f32::from(*color_range.end()) / 3.;
+                let h = lo + ((hi - lo) * h);
                 let RGB { r, g, b } = HSV { h, s, v }.to_rgb();
-                let pixel = Rgb([r, g, b].map(|f| (f * const { u8::MAX as f32 }) as u8));
+                let pixel = Rgb([r, g, b].map(quantize));
 
                 // Draw the pixel we just computed:
                 let () = im.put_pixel(x, y, pixel);
@@ -113,17 +115,22 @@ fn main() {
     }
 }
 
+#[inline]
+fn quantize(f: f32) -> u8 {
+    debug_assert!(f >= 0., "Can't quantize a non-unit float: {f:?}");
+    debug_assert!(f <= 1., "Can't quantize a non-unit float: {f:?}");
+    (f * const { u8::MAX as f32 }) as u8
+}
+
 /// Iterate through tuples of indices sorted by their sum:
 /// e.g. (0, 1), (1, 0), (0, 2), (1, 1), (2, 0), (0, 3), ...
 #[inline]
-fn hsv_indices() -> impl Iterator<Item = (usize, usize)> {
+fn color_range_and_hsv_indices() -> impl Iterator<Item = (RangeInclusive<u8>, usize, usize)> {
     pbt::exhaust()
-        .map(|(h, (sv, ()))| {
+        .map(|((lo, hi), (h, (sv, ())))| {
             // Un-nest the tuple:
-            (h, sv)
+            ((lo, hi), h, sv)
         })
-        .filter(|&(h, sv)| {
-            // Check that the same index is not used for both hue and saturation/value:
-            h != sv
-        })
+        .filter(|&((lo, hi), h, sv)| 0 <= lo && lo < 3 && 0 < hi && hi <= 3 && lo < hi && h != sv)
+        .map(|((lo, hi), h, sv)| (lo..=hi, h, sv))
 }
