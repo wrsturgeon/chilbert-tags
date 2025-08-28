@@ -118,5 +118,5 @@ fn quantize(f: f32) -> u8 {
 /// e.g. (0, 1), (1, 0), (0, 2), (1, 1), (2, 0), (0, 3), ...
 #[inline]
 fn chebyshev_indices() -> impl Iterator<Item = (usize, usize)> {
-    (1..).map(|h| (h, h << 1))
+    (1..).map(|sv| (sv >> 1, sv))
 }
