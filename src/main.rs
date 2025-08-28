@@ -1,5 +1,5 @@
 //%%%%%%%%%%%%%%%% SETTINGS %%%%%%%%%%%%%%%%//
-const N_TAGS: usize = 10;
+const N_TAGS: usize = 100;
 const LG_IMAGE_SIDE_LENGTH: u8 = 10;
 //%%%%%%%%%%%%%%%% SETTINGS %%%%%%%%%%%%%%%%//
 
@@ -13,12 +13,12 @@ const N_PIXELS: usize = 1 << (LG_IMAGE_SIDE_LENGTH << 1);
 
 fn main() {
     for (tag_index, chebyshev_polynomial_indices) in hsv_indices().take(N_TAGS).enumerate() {
-        let (hue_index, saturation_index, value_index) = chebyshev_polynomial_indices;
+        let (hue_index, saturation_and_value_index) = chebyshev_polynomial_indices;
 
         let mut im = RgbImage::new(IMAGE_SIDE_LENGTH, IMAGE_SIDE_LENGTH);
         for y in 0..IMAGE_SIDE_LENGTH {
             for x in 0..IMAGE_SIDE_LENGTH {
-                let (h, s, v) = {
+                let (h, sv) = {
                     let unrolled = hilbert_curve::convert_2d_to_1d(
                         x as usize,
                         y as usize,
@@ -31,21 +31,17 @@ fn main() {
                     // Chebyshev polynomials:
 
                     let mut h = 1.;
-                    let mut s = 1.;
-                    let mut v = 1.;
+                    let mut sv = 1.;
 
                     let mut n_polynomials_so_far =
-                        u8::from(hue_index == 0 || saturation_index == 0 || value_index == 0);
+                        u8::from(hue_index == 0 || saturation_and_value_index == 0);
 
                     if hue_index == 1 {
                         n_polynomials_so_far += 1;
                         h = 0.5 + 0.5 * x;
-                    } else if saturation_index == 1 {
+                    } else if saturation_and_value_index == 1 {
                         n_polynomials_so_far += 1;
-                        s = 0.5 + 0.5 * x;
-                    } else if value_index == 1 {
-                        n_polynomials_so_far += 1;
-                        v = 0.5 + 0.5 * x;
+                        sv = 0.5 + 0.5 * x;
                     }
 
                     let mut second_to_last = 1_f64;
@@ -56,15 +52,12 @@ fn main() {
                         if hue_index == i {
                             n_polynomials_so_far += 1;
                             h = 0.5 + 0.5 * y;
-                        } else if saturation_index == i {
+                        } else if saturation_and_value_index == i {
                             n_polynomials_so_far += 1;
-                            s = 0.5 + 0.5 * y;
-                        } else if value_index == i {
-                            n_polynomials_so_far += 1;
-                            v = 0.5 + 0.5 * y;
+                            sv = 0.5 + 0.5 * y;
                         }
 
-                        if n_polynomials_so_far == 3 {
+                        if n_polynomials_so_far == 2 {
                             break 'chebyshev;
                         }
 
@@ -72,9 +65,12 @@ fn main() {
                         last = y;
                     }
 
-                    (h as f32, s as f32, v as f32)
+                    (h as f32, sv as f32)
                 };
 
+                let double_sv = 2. * sv;
+                let s = double_sv.min(1.);
+                let v = (2. - double_sv).min(1.);
                 let RGB { r, g, b } = HSV { h, s, v }.to_rgb();
                 let pixel = Rgb([r, g, b].map(|f| (f * const { u8::MAX as f32 }) as u8));
                 let () = im.put_pixel(x, y, pixel);
@@ -86,8 +82,8 @@ fn main() {
 }
 
 #[inline]
-fn hsv_indices() -> impl Iterator<Item = (usize, usize, usize)> {
+fn hsv_indices() -> impl Iterator<Item = (usize, usize)> {
     pbt::exhaust()
-        .map(|(h, (s, (v, ())))| (h, s, v))
-        .filter(|&(h, s, v)| h != s && h != v && s != v)
+        .map(|(h, (sv, ()))| (h, sv))
+        .filter(|&(h, sv)| h != sv)
 }
