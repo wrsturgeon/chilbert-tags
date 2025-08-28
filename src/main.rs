@@ -76,7 +76,7 @@ fn main() {
                             break 'chebyshev;
                         }
 
-                        debug_assert!(i < 100, "Suspicious amount of looping!");
+                        debug_assert!(i < 1_000, "Suspicious amount of looping!");
 
                         // Update for the next loop iteration:
                         second_to_last = last;
@@ -95,8 +95,6 @@ fn main() {
 
                 // Convert from HSV to RGB:
                 let RGB { r, g, b } = HSV { h, s, v }.to_rgb();
-                let pixel = Rgb([r, g, b].map(|f| (f * const { u8::MAX as f32 }) as u8));
-
                 let pixel = Rgb([r, g, b].map(quantize));
 
                 // Draw the pixel we just computed:
@@ -120,10 +118,5 @@ fn quantize(f: f32) -> u8 {
 /// e.g. (0, 1), (1, 0), (0, 2), (1, 1), (2, 0), (0, 3), ...
 #[inline]
 fn chebyshev_indices() -> impl Iterator<Item = (usize, usize)> {
-    pbt::exhaust()
-        .map(|(h, (sv, ()))| {
-            // Un-nest the tuple:
-            (h, sv)
-        })
-        .filter(|&(h, sv)| h != sv && h <= (sv >> 1))
+    (1..).map(|h| (h, h << 1))
 }

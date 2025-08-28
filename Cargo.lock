@@ -163,7 +163,6 @@ dependencies = [
  "bracket-color",
  "hilbert_curve",
  "image",
- "pbt",
 ]
 
 [[package]]
@@ -576,28 +575,6 @@ name = "paste"
 version = "1.0.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "57c0d7b74b563b49d38dae00a0c37d4d6de9b432382b2892f0574ddcae73fd0a"
-
-[[package]]
-name = "pbt"
-version = "0.3.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "16f6a985d013505a191ff8647bc87ea2d009c81cee0f708a9dbfe9a0747f3ebc"
-dependencies = [
- "paste",
- "pbt-macro",
-]
-
-[[package]]
-name = "pbt-macro"
-version = "0.3.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2a2ece05e688bed2f8d20fa6915799bf6a81fdd644e2b6306daf4769ebd5c840"
-dependencies = [
- "heck",
- "proc-macro2",
- "quote",
- "syn",
-]
 
 [[package]]
 name = "pkg-config"
