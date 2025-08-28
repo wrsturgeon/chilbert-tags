@@ -42,35 +42,24 @@ fn main() {
                     let x = unrolled as f64 * const { 1. / (N_PIXELS as f64) };
 
                     // Variables to be written later on, but
-                    // starting at the first Chebyshev polynomial (T_0), always 1:
-                    let mut h = 1.;
-                    let mut sv = 1.;
+                    // initialized at the first valid polynomial.
+                    // We're skipping the first Chebyshev polynomial,
+                    // since it's a constant value of 1,
+                    // and if that's saturation/value, then it's just black.
+                    let mut h = x;
+                    let mut sv = x;
 
                     // We'll only ever use two Chebyshev polynomials,
                     // so make sure we keep track so we can stop after the second:
                     // (Note that, if an index is zero, we already initialized it above.)
                     let mut n_polynomials_so_far =
-                        // u8::from(hue_index == 0 || saturation_and_value_index == 0);
-                        u8::from(hue_index == 0) + u8::from(saturation_and_value_index == 0);
-
-                    // If the index is 1, use the second Chebyshev polynomial,
-                    // T_1, which is always equal to the argument passed through:
-                    // (Remember that the range of a Chebyshev polynomial is
-                    // [-1, 1], so we scale that to [0, 1] via `|x| 0.5 + 0.5 * x`.)
-                    if hue_index == 1 {
-                        n_polynomials_so_far += 1;
-                        h = 0.5 + 0.5 * x;
-                    } /* else */
-                    if saturation_and_value_index == 1 {
-                        n_polynomials_so_far += 1;
-                        sv = 0.5 + 0.5 * x;
-                    }
+                        u8::from(hue_index == 0 || saturation_and_value_index == 0);
 
                     // The rest of the Chebyshev polynomials are defined inductively
                     // by a recurrence relation in terms of the two last polynomials:
                     let mut second_to_last = 1_f64;
                     let mut last = x;
-                    'chebyshev: for i in 2.. {
+                    'chebyshev: for i in 1.. {
                         // Chebyshev polynomial recurrence relation:
                         let y = 2. * x * last - second_to_last;
 
@@ -79,8 +68,7 @@ fn main() {
                         if hue_index == i {
                             n_polynomials_so_far += 1;
                             h = 0.5 + 0.5 * y;
-                        } /* else */
-                        if saturation_and_value_index == i {
+                        } else if saturation_and_value_index == i {
                             n_polynomials_so_far += 1;
                             sv = 0.5 + 0.5 * y;
                         }
@@ -129,12 +117,13 @@ fn main() {
 /// e.g. (0, 1), (1, 0), (0, 2), (1, 1), (2, 0), (0, 3), ...
 #[inline]
 fn hsv_indices() -> impl Iterator<Item = (usize, usize)> {
-    pbt::exhaust().map(|(h, (sv, ()))| {
-        // Un-nest the tuple:
-        (h, sv)
-    })
-    // .filter(|&(h, sv)| {
-    //     // Check that the same index is not used for both hue and saturation/value:
-    //     h != sv
-    // })
+    pbt::exhaust()
+        .map(|(h, (sv, ()))| {
+            // Un-nest the tuple:
+            (h, sv)
+        })
+        .filter(|&(h, sv)| {
+            // Check that the same index is not used for both hue and saturation/value:
+            h != sv
+        })
 }
