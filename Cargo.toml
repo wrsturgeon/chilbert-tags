@@ -1,11 +1,10 @@
 [package]
-name = "chillbags"
+name = "chilbert-tags"
 version = "0.1.0"
 edition = "2024"
-publish = false
 
 [dependencies]
 bracket-color = "0.8.7"
 hilbert_curve = "0.2.0"
 image = "0.25.6"
-pbt = { path = "../pbt/pbt" }
+pbt = "*"
