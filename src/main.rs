@@ -14,7 +14,7 @@ const N_PIXELS: usize = 1 << (LG_IMAGE_SIDE_LENGTH << 1);
 fn main() {
     // Iterate through tuples of indices sorted by their sum:
     // e.g. (0, 1), (1, 0), (0, 2), (1, 1), (2, 0), (0, 3), ...
-    for (tag_index, (h_index, sv_index)) in chebyshev_indices().take(N_TAGS).enumerate() {
+    for (tag_index, h_index) in chebyshev_indices().take(N_TAGS).enumerate() {
         // Hue is independent of saturation and value, but
         // saturation and value are tied s.t.
         // only one of them can be < 1 at any time:
@@ -27,7 +27,7 @@ fn main() {
         for y in 0..IMAGE_SIDE_LENGTH {
             for x in 0..IMAGE_SIDE_LENGTH {
                 // Compute hue and the combined saturation-value axis:
-                let (h, sv) = {
+                let h = {
                     // Unroll this coordinate to see where it would end up
                     // on the line that snakes through the whole Hilbert curve:
                     let unrolled = hilbert_curve::convert_2d_to_1d(
@@ -46,12 +46,11 @@ fn main() {
                     // since it's a constant value of 1,
                     // and if that's saturation/value, then it's just black.
                     let mut h = x as f32;
-                    let mut sv = x as f32;
 
                     // We'll only ever use two Chebyshev polynomials,
                     // so make sure we keep track so we can stop after the second:
                     // (Note that, if an index is zero, we already initialized it above.)
-                    let mut n_polynomials_so_far = u8::from(h_index == 0 || sv_index == 0);
+                    let mut n_polynomials_so_far = u8::from(h_index == 0);
 
                     // The rest of the Chebyshev polynomials are defined inductively
                     // by a recurrence relation in terms of the two last polynomials:
@@ -66,13 +65,10 @@ fn main() {
                         if h_index == i {
                             n_polynomials_so_far += 1;
                             h = 0.5 + 0.5 * (y as f32);
-                        } else if sv_index == i {
-                            n_polynomials_so_far += 1;
-                            sv = 0.5 + 0.5 * (y as f32);
                         }
 
                         // Check if we're done:
-                        if n_polynomials_so_far == 2 {
+                        if n_polynomials_so_far == 1 {
                             break 'chebyshev;
                         }
 
@@ -83,18 +79,11 @@ fn main() {
                         last = y;
                     }
 
-                    (h, sv)
-                };
-
-                // Tease apart saturation and value, ensuring that
-                // at least one of them is 1 at all times:
-                let (s, v) = {
-                    let double_sv = 2. * sv;
-                    (double_sv.min(1.), (2. - double_sv).min(1.))
+                    h
                 };
 
                 // Convert from HSV to RGB:
-                let RGB { r, g, b } = HSV { h, s, v }.to_rgb();
+                let RGB { r, g, b } = HSV { h, s: 1., v: 1. }.to_rgb();
                 let pixel = Rgb([r, g, b].map(quantize));
 
                 // Draw the pixel we just computed:
@@ -117,6 +106,6 @@ fn quantize(f: f32) -> u8 {
 /// Iterate through tuples of indices sorted by their sum:
 /// e.g. (0, 1), (1, 0), (0, 2), (1, 1), (2, 0), (0, 3), ...
 #[inline]
-fn chebyshev_indices() -> impl Iterator<Item = (usize, usize)> {
-    (1..).map(|sv| (sv << 1, sv))
+fn chebyshev_indices() -> impl Iterator<Item = usize> {
+    0..
 }
